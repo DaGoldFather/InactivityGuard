@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Inactivity Guard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root {
+      --bg: #eef1f6;
+      --card: #fff;
+      --text: #0f172a;
+      --mute: #64748b;
+      --line: #e2e8f0;
+      --green: #16a34a;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --accent: #4f46e5;
+      --sh: 0 10px 30px rgba(15, 23, 42, .10), 0 2px 6px rgba(15, 23, 42, .06);
+      --sh2: 0 18px 40px rgba(15, 23, 42, .14);
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1020;
+        --card: #151c30;
+        --text: #e8ecf6;
+        --mute: #94a3b8;
+        --line: #263050;
+        --sh: 0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+        --sh2: 0 18px 40px rgba(0, 0, 0, .55);
+        color-scheme: dark
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1020;
+      --card: #151c30;
+      --text: #e8ecf6;
+      --mute: #94a3b8;
+      --line: #263050;
+      --sh: 0 10px 30px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+      --sh2: 0 18px 40px rgba(0, 0, 0, .55);
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 60px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px
+    }
+
+    h1 {
+      font-size: 24px;
+      margin: 0;
+      letter-spacing: -.02em
+    }
+
+    .sub {
+      color: var(--mute);
+      font-size: 14px;
+      margin-top: 4px
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font: 600 14px inherit;
+      font-family: inherit;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, .35);
+      transition: transform .15s, box-shadow .15s
+    }
+
+    .btn:hover {
+      transform: translateY(-1px)
+    }
+
+    .btn.ghost {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--sh)
+    }
+
+    .btn.danger {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, .35)
+    }
+
+    .btn.good {
+      background: var(--green);
+      box-shadow: 0 6px 16px rgba(22, 163, 74, .35)
+    }
+
+    .btn.sm {
+      padding: 7px 11px;
+      font-size: 13px
+    }
+
+    .banner {
+      border-radius: 18px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: var(--sh2)
+    }
+
+    .banner.green {
+      background: linear-gradient(135deg, #16a34a, #22c55e)
+    }
+
+    .banner.amber {
+      background: linear-gradient(135deg, #d97706, #f59e0b)
+    }
+
+    .banner.red {
+      background: linear-gradient(135deg, #b91c1c, #ef4444)
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px
+    }
+
+    .stat {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--sh)
+    }
+
+    .stat b {
+      display: block;
+      font-size: 26px;
+      letter-spacing: -.02em
+    }
+
+    .stat span {
+      font-size: 12px;
+      color: var(--mute);
+      text-transform: uppercase;
+      letter-spacing: .06em
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--sh);
+      transition: box-shadow .2s, transform .2s;
+      border-top: 5px solid var(--c)
+    }
+
+    .card:hover {
+      box-shadow: var(--sh2);
+      transform: translateY(-2px)
+    }
+
+    .b-pips,
+    .b-alpha {
+      --text: #0f172a;
+      --mute: #475569;
+      --line: #cbd5e1;
+      --bg: rgba(255, 255, 255, .92);
+      color: var(--text)
+    }
+
+    .b-pips {
+      background: linear-gradient(160deg, #1e3a8a 0%, #2563eb 16%, #bfdbfe 36%, #fff 55%, #fff 100%)
+    }
+
+    .b-alpha {
+      background: linear-gradient(160deg, #000 0%, #262626 16%, #d4d4d4 36%, #fff 55%, #fff 100%)
+    }
+
+    .b-pips .name,
+    .b-alpha .name {
+      color: #fff
+    }
+
+    .b-pips .ring,
+    .b-alpha .ring {
+      background: rgba(255, 255, 255, .94);
+      border-radius: 50%;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .28)
+    }
+
+    .b-pips .pill,
+    .b-alpha .pill {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, .9)
+    }
+
+    .card.green {
+      --c: var(--green)
+    }
+
+    .card.amber {
+      --c: var(--amber)
+    }
+
+    .card.red {
+      --c: var(--red)
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px
+    }
+
+    .name {
+      font-weight: 700;
+      font-size: 17px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      width: 100%;
+      padding: 2px 0;
+      border-radius: 6px
+    }
+
+    .name:focus {
+      outline: 2px solid var(--accent);
+      padding: 2px 6px
+    }
+
+    .ids {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .ids input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: 500 13px inherit;
+      font-family: inherit
+    }
+
+    .ids input:focus {
+      outline: 2px solid var(--accent)
+    }
+
+    .ids select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: 500 13px inherit;
+      font-family: inherit;
+      cursor: pointer
+    }
+
+    .ids select:focus {
+      outline: 2px solid var(--accent)
+    }
+
+    .ids .full {
+      grid-column: 1/-1
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      color: #fff;
+      background: var(--c);
+      white-space: nowrap
+    }
+
+    .ring {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin: 16px auto
+    }
+
+    .ring svg {
+      transform: rotate(-90deg)
+    }
+
+    .ring .t {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center
+    }
+
+    .ring .n {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--c);
+      letter-spacing: -.03em
+    }
+
+    .ring .l {
+      font-size: 12px;
+      color: var(--mute);
+      margin-top: 4px
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mute);
+      margin: 12px 0 5px;
+      text-transform: uppercase;
+      letter-spacing: .05em
+    }
+
+    input[type=date] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: 500 15px inherit;
+      font-family: inherit;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06)
+    }
+
+    input[type=date]:focus {
+      outline: 2px solid var(--accent)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 12px;
+      line-height: 1.6
+    }
+
+    .meta b {
+      color: var(--text)
+    }
+
+    details {
+      margin-top: 12px;
+      font-size: 13px
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600
+    }
+
+    .hist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .chip {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center
+    }
+
+    .chip button {
+      border: 0;
+      background: none;
+      color: var(--mute);
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px
+    }
+
+    .empty {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: var(--sh);
+      color: var(--mute)
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--mute);
+      margin: 0 0 18px
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px
+    }
+
+    .foot {
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--mute);
+      text-align: center
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Inactivity Guard</h1>
+        <div class="sub">Trade every account at least once every 30 days.</div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn ghost sm" id="theme">Theme</button><button class="btn"
+          id="add">+ Add account</button></div>
+    </header>
+    <div id="banner"></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Safe (more than 10 days)</span><span><i
+          style="background:var(--amber)"></i>Warning (10 days or fewer)</span><span><i
+          style="background:var(--red)"></i>Urgent (5 days or fewer)</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="foot" id="foot">Saved automatically.</div>
+  </div>
+  <script>
+    const LIMIT = 30, KEY = 'inactivity-guard-v1';
+    const COMPANIES = ['Funding Pips', 'Alpha Capital Group'], SIZES = ['10k', '50k', '100k'];
+    const opts = (list, val, ph) => { const l = val && !list.includes(val) ? [...list, val] : list; return `<option value=""${val ? '' : ' selected'} disabled>${ph}</option>` + l.map(x => `<option value="${esc(x)}"${x === val ? ' selected' : ''}>${esc(x)}</option>`).join('') };
+    let state = { accounts: [], updatedAt: 0 }, docRef = null, theme = null;
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+    const dn = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5 };
+    const fromDn = n => new Date(n * 864e5).toISOString().slice(0, 10);
+    const fmt = s => s ? new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
+    const uid = () => Math.random().toString(36).slice(2, 9);
+
+    function info(a) {
+      const dates = [a.start, ...(a.traded || [])].filter(Boolean);
+      const last = dates.length ? dates.reduce((x, y) => dn(y) > dn(x) ? y : x) : null;
+      if (!last) return { last: null, left: null, cls: 'green' };
+      const left = LIMIT - (dn(todayStr()) - dn(last));
+      const cls = left <= 5 ? 'red' : left <= 10 ? 'amber' : 'green';
+      return { last, left, cls, deadline: fromDn(dn(last) + LIMIT), since: LIMIT - left };
+    }
+
+    function save() {
+      state.updatedAt = Date.now();
+      try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { }
+      if (docRef) docRef.set(state).then(() => { $('#foot').textContent = 'Saved automatically · synced to your account' }).catch(() => { });
+    }
+
+    function render() {
+      const infos = state.accounts.map(a => ({ a, i: info(a) }));
+      const rated = infos.filter(x => x.i.left !== null).sort((p, q) => p.i.left - q.i.left);
+      const b = $('#banner');
+      if (rated.length) {
+        const w = rated[0], l = w.i.left;
+        const msg = l < 0 ? `${esc(w.a.name)} has been inactive for ${-l} day${-l === 1 ? '' : 's'} past the limit. Trade it now.`
+          : l === 0 ? `${esc(w.a.name)} must trade TODAY.`
+            : w.i.cls === 'green' ? `All accounts are safe. Next deadline: ${esc(w.a.name)} in ${l} days.`
+              : `${esc(w.a.name)} has ${l} day${l === 1 ? '' : 's'} left. Place a trade before ${fmt(w.i.deadline)}.`;
+        b.innerHTML = `<div class="banner ${l < 0 ? 'red' : w.i.cls}">${msg}</div>`;
+      } else b.innerHTML = '';
+      const c = { green: 0, amber: 0, red: 0 }; rated.forEach(x => c[x.i.left < 0 ? 'red' : x.i.cls]++);
+      $('#stats').innerHTML = state.accounts.length ? `<div class="stat"><b>${state.accounts.length}</b><span>Accounts</span></div><div class="stat"><b style="color:var(--green)">${c.green}</b><span>Safe</span></div><div class="stat"><b style="color:var(--amber)">${c.amber}</b><span>Warning</span></div><div class="stat"><b style="color:var(--red)">${c.red}</b><span>Urgent</span></div>` : '';
+      if (!state.accounts.length) { $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><h3 style="color:var(--text);margin-top:0">No accounts yet</h3>Add your first trading account to start the 30-day countdown.</div>'; return }
+      $('#grid').innerHTML = infos.map(({ a, i }) => {
+        const left = i.left, R = 62, C = 2 * Math.PI * R, pct = left === null ? 0 : Math.max(0, Math.min(1, left / LIMIT));
+        const cls = left !== null && left < 0 ? 'red' : i.cls;
+        const label = left === null ? 'Set start date' : left < 0 ? 'Overdue' : left <= 5 ? 'Urgent' : left <= 10 ? 'Warning' : 'Safe';
+        const tr = (a.traded || []).slice().sort().reverse();
+        return `<div class="card ${cls} ${a.company === 'Funding Pips' ? 'b-pips' : a.company === 'Alpha Capital Group' ? 'b-alpha' : ''}" data-id="${a.id}">
+      <div class="top"><input class="name" value="${esc(a.name)}" data-f="name" aria-label="Account name"><span class="pill">${label}</span></div>
+      <div class="ids"><select class="full" data-f="company" aria-label="Company">${opts(COMPANIES, a.company, 'Select company / broker')}</select><select data-f="size" aria-label="Account size">${opts(SIZES, a.size, 'Account size')}</select><input value="${a.acct ? '•••• ' + esc(a.acct) : ''}" placeholder="Account no." data-f="acct" autocomplete="off" aria-label="Account number"></div>
+      <div class="ring"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--c)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
+      <div class="t"><div class="n">${left === null ? '–' : left < 0 ? '0' : left}</div><div class="l">${left === null ? '' : 'days left'}</div></div></div>
+      <label>Account start date</label><input type="date" value="${a.start || ''}" max="${todayStr()}" data-f="start">
+      <label>Day traded</label><input type="date" value="" max="${todayStr()}" data-f="traded" title="Pick a date, it is logged automatically">
+      <div class="row"><button class="btn good sm" data-act="today">Traded today</button><button class="btn danger sm" data-act="del">Delete</button></div>
+      <div class="meta">Last activity: <b>${fmt(i.last)}</b><br>Deadline: <b>${left === null ? '—' : fmt(i.deadline)}</b>${left !== null ? `<br>Days inactive: <b>${Math.max(0, i.since)}</b>` : ''}</div>
+      <details><summary>Trade history (${tr.length})</summary><div class="hist">${tr.length ? tr.map(d => `<span class="chip">${fmt(d)}<button data-act="rm" data-d="${d}" title="Remove">×</button></span>`).join('') : '<span style="color:var(--mute)">No trades logged yet</span>'}</div></details>
+    </div>`}).join('');
+    }
+
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-act]');
+      if (t) {
+        const card = t.closest('.card'), a = card && state.accounts.find(x => x.id === card.dataset.id);
+        if (t.dataset.act === 'today' && a) { a.traded = [...new Set([...(a.traded || []), todayStr()])]; }
+        else if (t.dataset.act === 'rm' && a) { a.traded = a.traded.filter(d => d !== t.dataset.d) }
+        else if (t.dataset.act === 'del' && a) {
+          if (t.dataset.sure) { state.accounts = state.accounts.filter(x => x !== a) }
+          else { t.dataset.sure = 1; t.textContent = 'Click again to confirm'; return }
+        }
+        save(); render();
+      }
+    });
+    document.addEventListener('change', e => {
+      const f = e.target.dataset.f, card = e.target.closest('.card'); if (!f || !card) return;
+      const a = state.accounts.find(x => x.id === card.dataset.id); if (!a) return;
+      if (f === 'name') a.name = e.target.value.trim() || 'Account';
+      else if (f === 'company') a.company = e.target.value;
+      else if (f === 'size') a.size = e.target.value;
+      else if (f === 'acct') { if (e.target.value.startsWith('•')) return; a.acct = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(-3) }
+      else if (f === 'start') a.start = e.target.value;
+      else if (f === 'traded' && e.target.value) { a.traded = [...new Set([...(a.traded || []), e.target.value])] }
+      save(); render();
+    });
+    document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.f === 'acct') e.target.value = '' });
+    document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.f === 'acct') { const a = state.accounts.find(x => x.id === e.target.closest('.card').dataset.id); e.target.value = a && a.acct ? '•••• ' + a.acct : '' } });
+    $('#add').onclick = () => { state.accounts.push({ id: uid(), name: 'Account ' + (state.accounts.length + 1), start: todayStr(), traded: [] }); save(); render() };
+    $('#theme').onclick = () => { const d = document.documentElement; const dark = getComputedStyle(d).colorScheme === 'dark'; d.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem(KEY + '-theme', d.dataset.theme) } catch (e) { } };
+
+    try {
+      const th = localStorage.getItem(KEY + '-theme'); if (th) document.documentElement.dataset.theme = th;
+      const s = localStorage.getItem(KEY); if (s) state = JSON.parse(s)
+    } catch (e) { }
+    if (!state.accounts.length && !state.updatedAt) { state.accounts = [{ id: uid(), name: 'Trading Account', start: '', traded: [] }] }
+    render();
+
+    // Sync to the viewer's private cloud storage when available, so dates survive across devices
+    (async () => {
+      try {
+        const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+        if (!db || !user) return;
+        const id = await user.id(); if (!id) return;
+        const ref = db.collection('data/users/' + id).doc('tracker');
+        const snap = await ref.get();
+        if (snap.exists) { const remote = snap.data(); if ((remote.updatedAt || 0) > (state.updatedAt || 0)) { state = remote; try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { } } }
+        docRef = ref;
+        if (!snap.exists || (state.updatedAt || 0) > (snap.data().updatedAt || 0)) { if (state.updatedAt) await ref.set(state) }
+        $('#foot').textContent = 'Saved automatically · synced to your account';
+        render();
+      } catch (e) { }
+    })();
+    setInterval(render, 60 * 60 * 1000);
+  </script>
+</body>
+
+</html>
